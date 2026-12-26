@@ -1,0 +1,13 @@
+import 'dotenv/config';
+import { MongoClient } from 'mongodb';
+import { createApp, initializeCollections } from './app.js';
+const { MONGODB_URI, MONGODB_DB='connect_social', JWT_SECRET, PORT=8080, CLIENT_ORIGINS='http://localhost:5173' } = process.env;
+if(!MONGODB_URI) throw new Error('MONGODB_URI is required.');
+const client=new MongoClient(MONGODB_URI,{serverSelectionTimeoutMS:10000});
+await client.connect();
+const db=client.db(MONGODB_DB);
+await initializeCollections(db);
+const app=createApp({db,secret:JWT_SECRET,origins:CLIENT_ORIGINS.split(',').map(x=>x.trim()).filter(Boolean)});
+const server=app.listen(Number(PORT),'0.0.0.0',()=>console.log('Connect Social API listening on port '+PORT));
+const stop=()=>server.close(async()=>{await client.close();process.exit(0);});
+process.on('SIGINT',stop);process.on('SIGTERM',stop);
